@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ironlog-v2';
+const CACHE_NAME = 'ironlog-v3';
 
 // Everything the app needs to work offline
 const ASSETS = [
@@ -36,6 +36,9 @@ self.addEventListener('activate', event => {
 
 // Fetch: serve from cache first, fall back to network, cache new responses
 self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  // Never cache GitHub (backup + partner data must always be live) or non-GET requests
+  if (event.request.method !== 'GET' || /(^|\.)github(usercontent)?\.com$/.test(url.hostname)) return;
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;

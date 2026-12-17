@@ -145,6 +145,40 @@
   .cel-next{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:13px;color:#b8b4ae;max-width:300px;line-height:1.6;}
   .cel-next strong{color:var(--green);}
   .cel-close{margin-top:8px;background:var(--accent);color:var(--bg);font-family:var(--font-display);font-size:18px;border:none;padding:12px 32px;border-radius:8px;cursor:pointer;letter-spacing:.05em;}
+  /* ── Profiles + Team (added Dec 2026) ── */
+  .day-select-grid.four{grid-template-columns:1fr 1fr 1fr 1fr;}
+  .dsb-letter.green{color:var(--green);}
+  .day-letter.green{background:var(--green);}
+  .tag-d{background:rgba(78,203,113,.15);color:var(--green);}
+  .set-input.bw{color:var(--muted);font-size:12px;}
+  .who-badge{display:inline-block;font-family:var(--font-mono);font-size:11px;color:var(--accent);margin-left:6px;cursor:pointer;}
+  .picker{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:120;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:24px;text-align:center;}
+  .picker.show{display:flex;}
+  .picker h2{font-family:var(--font-display);font-size:40px;letter-spacing:.04em;}
+  .picker p{color:var(--muted);font-size:14px;max-width:300px;line-height:1.5;}
+  .picker-btn{width:240px;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:var(--font-display);font-size:26px;letter-spacing:.05em;padding:14px;border-radius:10px;cursor:pointer;}
+  .picker-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .team-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;}
+  .team-top{display:flex;justify-content:space-between;align-items:baseline;}
+  .team-name{font-family:var(--font-display);font-size:26px;letter-spacing:.04em;}
+  .team-count{font-family:var(--font-display);font-size:26px;color:var(--accent);}
+  .team-count.met{color:var(--green);}
+  .week-dots{display:flex;gap:6px;margin:10px 0 8px;}
+  .wd{flex:1;text-align:center;}
+  .wd-dot{height:30px;border-radius:6px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;color:#000;font-weight:700;}
+  .wd-dot.hit{background:var(--green);border-color:var(--green);}
+  .wd-dot.today{border-color:var(--accent);}
+  .wd-lbl{font-size:9px;color:var(--muted);margin-top:3px;font-family:var(--font-mono);}
+  .team-meta{font-size:12px;color:var(--muted);font-family:var(--font-mono);line-height:1.7;}
+  .team-meta span{color:var(--text);}
+  .together{background:rgba(232,197,71,.08);border:1px solid rgba(232,197,71,.25);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;}
+  .together-val{font-family:var(--font-display);font-size:44px;color:var(--accent);line-height:1;}
+  .together-txt{font-size:13px;color:#b8b4ae;line-height:1.5;}
+  .team-input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--font-mono);font-size:13px;padding:10px 12px;border-radius:6px;margin:8px 0;}
+  .team-btn{background:var(--accent2);border:none;color:#fff;font-size:13px;font-weight:600;padding:8px 16px;border-radius:6px;cursor:pointer;}
+  .team-btn.ghost{background:none;border:1px solid var(--border);color:var(--muted);}
+  .team-note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px;}
+  .safety-box{background:rgba(232,85,78,.08);border-left:3px solid var(--red);border-radius:0 6px 6px 0;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#e8c4c2;line-height:1.6;}
 </style>
 </head>
 <body>
@@ -171,22 +205,13 @@
   <button class="nav-btn active" onclick="switchView('today',this)">Today</button>
   <button class="nav-btn" onclick="switchView('history',this)">History</button>
   <button class="nav-btn" onclick="switchView('progress',this)">Progress</button>
+  <button class="nav-btn" onclick="switchView('team',this)">Team</button>
   <button class="nav-btn" onclick="switchView('guide',this)">Guide</button>
 </nav>
 
 <div id="view-today" class="view active">
   <div class="section-label">Select workout day</div>
-  <div class="day-select-grid">
-    <button class="day-select-btn selected" onclick="selectDay('A',this)">
-      <div class="dsb-letter">A</div><div class="dsb-name">Push</div><div class="dsb-days">Mon</div>
-    </button>
-    <button class="day-select-btn" onclick="selectDay('B',this)">
-      <div class="dsb-letter blue">B</div><div class="dsb-name">Pull</div><div class="dsb-days">Wed</div>
-    </button>
-    <button class="day-select-btn" onclick="selectDay('C',this)">
-      <div class="dsb-letter coral">C</div><div class="dsb-name">Mixed</div><div class="dsb-days">Fri</div>
-    </button>
-  </div>
+  <div class="day-select-grid" id="day-grid"></div>
   <div id="workout-content"></div>
 </div>
 
@@ -198,17 +223,86 @@
 <div id="view-progress" class="view">
   <div class="section-label">Track a lift</div>
   <div class="prog-ex-select">
-    <select id="prog-ex-select" onchange="renderProgress()">
-      <option>Barbell Squat</option><option>Barbell Bench Press</option>
-      <option>Overhead Press</option><option>Barbell Deadlift</option>
-      <option>Barbell Bent-over Row</option>
-    </select>
+    <select id="prog-ex-select" onchange="renderProgress()"></select>
   </div>
   <div class="prog-chart-wrap" id="prog-chart"></div>
   <div id="pr-display"></div>
 </div>
 
+<div id="view-team" class="view">
+  <div id="team-content"></div>
+</div>
+
 <div id="view-guide" class="view">
+<div id="guide-hannah" style="display:none;">
+  <div class="section-label">Your plan</div>
+
+  <div class="guide-card open" id="gh-plan">
+    <div class="guide-card-head" onclick="toggleGuide('gh-plan')"><h3>How the week works</h3><span class="arr">▾</span></div>
+    <div class="guide-card-body">
+      <div class="rule-box">Three sessions a week, each <strong>30 minutes or less</strong>, all low impact and knee-friendly — no jumping, running, lunges or deep squats. Aim for Mon / Wed / Fri, but any three days count.</div>
+      <table class="guide-table">
+        <tr><th>Day</th><th>Focus</th><th>Time</th></tr>
+        <tr><td>A</td><td>Strength A + easy bike</td><td class="accent-cell">~28 min</td></tr>
+        <tr><td>B</td><td>Steady bike + core</td><td class="accent-cell">~30 min</td></tr>
+        <tr><td>C</td><td>Strength B + easy bike</td><td class="accent-cell">~28 min</td></tr>
+        <tr><td>Easy</td><td>Bad-headache day: 15 min easy bike or walk</td><td class="accent-cell">15 min</td></tr>
+      </table>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;">On the days in between, a 20–30 minute walk is the best extra thing you can do.</div>
+    </div>
+  </div>
+
+  <div class="guide-card" id="gh-prog">
+    <div class="guide-card-head" onclick="toggleGuide('gh-prog')"><h3>How you'll progress</h3><span class="arr">▾</span></div>
+    <div class="guide-card-body">
+      <div class="rule-box"><strong>Rep ranges, not max weights.</strong> Each exercise has a range like 8–12. Keep the same weight until you hit the top of the range on every set — then the app tells you to go up.</div>
+      <ul class="stall-steps" style="margin-top:12px;">
+        <li><span class="step-num">1</span>Start at the bottom of the range with good form</li>
+        <li><span class="step-num">2</span>Add a rep here and there each session</li>
+        <li><span class="step-num">3</span>Top of the range on every set → go up 5 lbs and drop back to the bottom</li>
+        <li><span class="step-num">4</span>No heavier weight handy? Keep the weight and take 3 seconds to lower each rep instead</li>
+      </ul>
+      <div style="font-size:12px;color:var(--muted);margin-top:12px;">Bike: add 1–2 minutes a week on Day B until you reach 25 minutes, then add resistance instead.</div>
+    </div>
+  </div>
+
+  <div class="guide-card" id="gh-knees">
+    <div class="guide-card-head" onclick="toggleGuide('gh-knees')"><h3>Protecting your knees</h3><span class="arr">▾</span></div>
+    <div class="guide-card-body">
+      <div class="rule-box">No jumping, no lunges, no deep squats. Every leg exercise here is chosen to build the muscles that <strong>protect</strong> the knee without loading it hard.</div>
+      <ul class="stall-steps" style="margin-top:12px;">
+        <li><span class="step-num">→</span>Bike seat high enough that your knee is only slightly bent at the bottom of the pedal stroke. Too low = knee strain.</li>
+        <li><span class="step-num">→</span>Knees point the same way as your toes on every rep — never caving inward</li>
+        <li><span class="step-num">→</span>Sit-to-stands: only as low as feels good. Raise the seat rather than push through a pinch.</li>
+        <li><span class="step-num">→</span>Mild muscle soreness is fine. <strong>Sharp pain in the knee joint, or pain that's worse the next day</strong>, means skip that exercise next time and tell Jesse</li>
+        <li><span class="step-num">→</span>Kneeling (bird dog): always on a folded towel or cushion</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="guide-card" id="gh-breathe">
+    <div class="guide-card-head" onclick="toggleGuide('gh-breathe')"><h3>Breathe every rep</h3><span class="arr">▾</span></div>
+    <div class="guide-card-body">
+      <div class="rule-box">Holding your breath and bearing down while you strain raises the pressure in your head for a few seconds. With IIH, it's worth avoiding.</div>
+      <ul class="stall-steps" style="margin-top:12px;">
+        <li><span class="step-num">→</span>Breathe out on the hard part (standing up, pushing, pulling), in on the easy part</li>
+        <li><span class="step-num">→</span>Stop each set with 2 reps left in the tank — never grind out a last rep</li>
+        <li><span class="step-num">→</span>On planks and carries, keep breathing steadily — count your breaths out loud if it helps</li>
+        <li><span class="step-num">→</span>Sip water through the session, especially if you're on a diuretic</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="guide-card" id="gh-stop">
+    <div class="guide-card-head" onclick="toggleGuide('gh-stop')"><h3>When to stop</h3><span class="arr">▾</span></div>
+    <div class="guide-card-body">
+      <div class="safety-box"><strong>Stop the session</strong> and let your doctor know if you get any vision change (graying out, blacking out, double vision), a headache that suddenly gets much worse, or louder whooshing in your ears. Sudden vision loss needs urgent care.</div>
+      <div class="rule-box">Headache already bad before you start? Do the <strong>Easy</strong> day instead. It still counts for the week. Showing up is the habit we're building.</div>
+    </div>
+  </div>
+</div>
+
+<div id="guide-jesse">
   <div class="section-label">Your progression system</div>
 
   <div class="guide-card open" id="gc-start">
@@ -269,6 +363,14 @@
     </div>
   </div>
 </div>
+</div>
+
+<div class="picker" id="picker">
+  <h2>WHOSE PHONE IS THIS?</h2>
+  <p>Each of you logs on your own phone. You'll see each other's week on the Team tab.</p>
+  <button class="picker-btn" onclick="setProfile('jesse')">JESSE</button>
+  <button class="picker-btn" onclick="setProfile('hannah')">HANNAH</button>
+</div>
 
 <div class="celebration" id="celebration">
   <div class="cel-icon">🔥</div>
@@ -279,7 +381,7 @@
 </div>
 
 <script>
-const PROGRAMS = {
+const PROGRAMS_JESSE = {
   A: { name:'Push Day', day:'Monday',
     exercises:[
       {id:'squat',name:'Barbell Squat',sets:3,reps:5,load:'Heavy',startWeight:45,increment:5,
@@ -321,16 +423,125 @@ const PROGRAMS = {
   }
 };
 
-let currentDay='A';
+// ── Hannah's program (added Dec 2026) ──────────────────────────────────────
+// Low impact, ≤30 min, rep-range ("double") progression, no lying-flat moves.
+const PROGRAMS_HANNAH = {
+  A: { name:'Strength A', day:'Monday', label:'Strength', short:'Mon', color:'',
+    warmup:'5 min easy bike — just get warm',
+    exercises:[
+      {id:'h_hipthrust',name:'Bench Hip Thrust',sets:3,reps:15,repRange:[10,15],startWeight:20,increment:5,
+       why:"Upper back against the long side of the bench, feet flat, kettlebell resting across your hips (fold a towel under it). Drive your hips up until you're flat like a tabletop, then lower. Strong glutes take load off the knees, and your knees barely bend. Breathe out as you lift."},
+      {id:'h_pushup',name:'Incline Push-up',sets:3,reps:12,repRange:[6,12],bw:true,startWeight:0,increment:0,
+       next:'hands on a lower step or box',
+       why:"Hands on the bench (or the rack bar set at hip height). Same muscles as a floor push-up, scaled to where you are. As you get stronger, lower the hands. Breathe out as you push away."},
+      {id:'h_row',name:'One-arm Bench Row',sets:3,reps:12,repRange:[8,12],perSide:true,startWeight:20,increment:5,
+       why:"One hand and knee on the bench, pull the bell to your hip. Balances out all the pushing and lifting kids and laundry, and builds the upper back that holds your posture up. Breathe out as you pull."},
+      {id:'h_carry',name:'Farmer Carry',sets:3,reps:60,repRange:[30,60],unit:'sec',startWeight:20,increment:5,
+       why:"Pick up both bells and walk tall. Builds grip, shoulders, and core all at once, and it's exactly what carrying groceries is. Keep breathing the whole time — no breath-holding."}
+    ],
+    cardio:{duration:5,name:'Easy bike cooldown',note:'Easy spin. Let your heart rate come down.'}
+  },
+  B: { name:'Bike + Core', day:'Wednesday', label:'Bike', short:'Wed', color:'blue',
+    warmup:'3 min easy bike to start',
+    exercises:[
+      {id:'h_birddog',name:'Bird Dog',sets:2,reps:8,repRange:[6,10],perSide:true,bw:true,startWeight:0,increment:0,
+       next:'hold each rep for a slow 3-count',
+       why:"Kneel on a folded towel or cushion. On hands and knees, reach the opposite arm and leg long, then switch. Trains the deep core muscles that protect your back without any strain or pressure. Slow and controlled beats fast."},
+      {id:'h_plank',name:'Incline Plank',sets:2,reps:40,repRange:[20,40],unit:'sec',bw:true,startWeight:0,increment:0,
+       next:'hands on a lower surface',
+       why:"Forearms or hands on the bench, body in a straight line. The incline keeps your head up and the effort moderate. Breathe the whole time — count your breaths out loud if it helps."},
+      {id:'h_sideplank',name:'Incline Side Plank',sets:2,reps:30,repRange:[15,30],unit:'sec',perSide:true,bw:true,startWeight:0,increment:0,
+       next:'stack your top foot on the bottom foot',
+       why:"Forearm on the bench, legs straight, feet staggered on the floor. Works the sides of your core, which keep your hips steady when you carry things on one side (like a toddler), with no weight on your knees. Keep breathing."}
+    ],
+    cardio:{duration:18,name:'Steady bike',note:'Conversational pace — you can talk, but you would rather not sing. Light resistance, quicker pedaling (easier on knees than grinding). Add 1–2 min each week up to 25.'}
+  },
+  C: { name:'Strength B', day:'Friday', label:'Strength', short:'Fri', color:'coral',
+    warmup:'5 min easy bike — just get warm',
+    exercises:[
+      {id:'h_rdl',name:'Kettlebell RDL',sets:3,reps:12,repRange:[8,12],startWeight:20,increment:5,
+       why:"Push your hips back with soft knees, slide the bell down your thighs, stand up tall. Teaches the safe way to pick anything up and builds the backs of your legs and glutes. Breathe out as you stand."},
+      {id:'h_sitstand',name:'Sit-to-Stand (high box)',sets:3,reps:12,repRange:[8,12],bw:true,startWeight:0,increment:0,
+       next:'hold one kettlebell at your chest',
+       why:"Sit to a bench or chair at knee height or higher, then stand all the way up — no bouncing, knees pointing the same way as your toes. Strong thigh muscles are what protect a knee, so this builds them only in the range that's comfortable. If it pinches, raise the seat with a cushion."},
+      {id:'h_press',name:'Seated One-arm Press',sets:3,reps:10,repRange:[6,10],perSide:true,startWeight:10,increment:5,
+       why:"Sit tall on the bench, feet flat, and press the weight straight up. Sitting keeps your lower back safe and keeps all the load off your knees. Start with a 10 lb plate or dumbbell; move to the 20 lb bell when 10 reps feel smooth. Breathe out as you press."},
+      {id:'h_suitcase',name:'Suitcase Carry',sets:2,reps:45,repRange:[20,45],unit:'sec',perSide:true,startWeight:20,increment:5,
+       why:"One bell in one hand, walk tall without leaning. Your core works hard to keep you straight. Switch hands each set. Keep breathing."}
+    ],
+    cardio:{duration:5,name:'Easy bike cooldown',note:'Easy spin. Let your heart rate come down.'}
+  },
+  D: { name:'Easy Day', day:'Any day', label:'Easy', short:'Bad day', color:'green',
+    warmup:false,
+    exercises:[],
+    cardio:{duration:15,name:'Easy bike or walk',note:'Headache day or wiped out? Just move gently for 15 minutes. It still counts for the week.'}
+  }
+};
+
+// Labels for Jesse's existing day buttons (unchanged program).
+Object.assign(PROGRAMS_JESSE.A,{label:'Push', short:'Mon', color:''});
+Object.assign(PROGRAMS_JESSE.B,{label:'Pull', short:'Wed', color:'blue'});
+Object.assign(PROGRAMS_JESSE.C,{label:'Mixed',short:'Fri', color:'coral'});
+
+const PROFILES = {
+  jesse: {name:'Jesse', programs:PROGRAMS_JESSE, partner:'hannah', goal:3},
+  hannah:{name:'Hannah',programs:PROGRAMS_HANNAH,partner:'jesse', goal:3}
+};
+
+// ── Profile (whose phone this is) ──────────────────────────────────────────
 let sessions=JSON.parse(localStorage.getItem('ironlog_sessions')||'[]');
+let profileId=localStorage.getItem('ironlog_profile');
+// A phone that already has sessions logged and no profile is Jesse's original phone.
+if(!profileId && sessions.length){profileId='jesse';localStorage.setItem('ironlog_profile','jesse');}
+let PROGRAMS=PROFILES[profileId||'jesse'].programs;
+let currentDay='A';
 let currentSets={};
-let timerInterval=null,timerSeconds=0,timerRunning=false;
+let timerInterval=null,timerSeconds=0,timerRunning=false,timerStarted=false;
+
+function me(){return PROFILES[profileId||'jesse'];}
+function partnerProfile(){return PROFILES[me().partner];}
+
+function setProfile(id){
+  profileId=id;localStorage.setItem('ironlog_profile',id);
+  PROGRAMS=PROFILES[id].programs;currentDay='A';currentSets={};
+  document.getElementById('picker').classList.remove('show');
+  init();
+}
+function switchProfile(){
+  if(!confirm('Switch whose phone this is? Logged sessions stay on this phone.'))return;
+  document.getElementById('picker').classList.add('show');
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function unitOf(ex){return ex.unit==='sec'?'sec':'reps';}
+function rangeText(ex){return ex.repRange?`${ex.repRange[0]}–${ex.repRange[1]}`:`${ex.reps}`;}
+function bestWeight(ex){return Math.max(0,...ex.sets.map(s=>parseFloat(s.weight)||0));}
+function bestReps(ex){return Math.max(0,...ex.sets.map(s=>parseInt(s.reps)||0));}
+function exHistory(id){return sessions.filter(s=>s.exercises.some(e=>e.id===id)).map(s=>s.exercises.find(e=>e.id===id));}
 
 function getRecommendedWeight(ex) {
-  const history=sessions.filter(s=>s.exercises.some(e=>e.id===ex.id)).map(s=>s.exercises.find(e=>e.id===ex.id)).filter(Boolean);
+  // Rep-range ("double") progression — Hannah's program
+  if(ex.repRange){
+    const [lo,hi]=ex.repRange,u=unitOf(ex);
+    const hist=exHistory(ex.id);
+    if(!hist.length) return {weight:ex.bw?0:ex.startWeight,status:'first'};
+    const last=hist[0];
+    const lw=ex.bw?0:(bestWeight(last)||ex.startWeight);
+    const logged=last.sets.filter(s=>s.reps!=='');
+    const topHit=logged.length>=ex.sets && logged.every(s=>(parseInt(s.reps)||0)>=hi);
+    if(topHit){
+      if(ex.bw) return {weight:0,status:'progress',msg:`You hit ${hi} ${u} on every set. Ready for the harder version: ${ex.next}. Start back at ${lo} ${u}.`};
+      const nw=lw+ex.increment;
+      return {weight:nw,status:'progress',msg:`You hit ${hi} ${u} on every set. Today: ${nw} lbs, back to ${lo} ${u}. No heavier weight handy? Stay at ${lw} lbs and take 3 seconds to lower each rep.`};
+    }
+    const add=u==='sec'?'5 seconds':'one rep';
+    return {weight:lw,status:'build',msg:`Same ${ex.bw?'version':lw+' lbs'} as last time — try to add ${add} to at least one set. Top of the range is ${hi} ${u}.`};
+  }
+  // Fixed sets/reps with linear progression — Jesse's program (unchanged)
+  const history=exHistory(ex.id);
   if(!history.length) return {weight:ex.startWeight,status:'first'};
   const last=history[0];
-  const lastWeight=Math.max(...last.sets.map(s=>parseFloat(s.weight)||0));
+  const lastWeight=bestWeight(last);
   const lastRepsHit=last.sets.every(s=>(parseInt(s.reps)||0)>=ex.reps);
   if(history.length>=2 && ex.increment>0) {
     const prev=history[1];
@@ -348,7 +559,38 @@ function getRecommendedWeight(ex) {
   return {weight:lastWeight,status:'retry',msg:`You didn't hit all reps last session. Try ${lastWeight} lbs again today.`};
 }
 
-function init(){renderToday();renderHistory();renderProgress();updateStats();}
+// ── Week math (shared by header stats and Team tab) ───────────────────────
+function weekStart(ts){const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime();}
+function prevWeek(w){const d=new Date(w);d.setDate(d.getDate()-7);return d.getTime();}
+function weekCounts(list){const m={};list.forEach(s=>{const k=weekStart(s.ts);m[k]=(m[k]||0)+1;});return m;}
+// Consecutive weeks hitting the goal. The current week counts once it's met; until then it doesn't break the streak.
+function weekStreak(list,goal){
+  const m=weekCounts(list);let w=weekStart(Date.now()),n=0;
+  if((m[w]||0)>=goal)n++;
+  w=prevWeek(w);
+  while((m[w]||0)>=goal){n++;w=prevWeek(w);}
+  return n;
+}
+function togetherStreak(a,b,goal){
+  const ma=weekCounts(a),mb=weekCounts(b);let w=weekStart(Date.now()),n=0;
+  const both=k=>(ma[k]||0)>=goal&&(mb[k]||0)>=goal;
+  if(both(w))n++;
+  w=prevWeek(w);
+  while(both(w)){n++;w=prevWeek(w);}
+  return n;
+}
+function thisWeek(list){const w=weekStart(Date.now());return list.filter(s=>s.ts>=w);}
+
+// ── App ────────────────────────────────────────────────────────────────────
+function init(){
+  if(!profileId){document.getElementById('picker').classList.add('show');}
+  PROGRAMS=me().programs;
+  document.getElementById('guide-hannah').style.display=profileId==='hannah'?'block':'none';
+  document.getElementById('guide-jesse').style.display=profileId==='hannah'?'none':'block';
+  renderDayGrid();renderProgressOptions();
+  renderToday();renderHistory();renderProgress();updateStats();
+  refreshPartner(false);
+}
 
 function switchView(v,btn){
   document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
@@ -357,10 +599,23 @@ function switchView(v,btn){
   if(btn)btn.classList.add('active');
   if(v==='history')renderHistory();
   if(v==='progress')renderProgress();
+  if(v==='team'){renderTeam();refreshPartner(false);}
+}
+
+function renderDayGrid(){
+  const grid=document.getElementById('day-grid');
+  const keys=Object.keys(PROGRAMS);
+  grid.className='day-select-grid'+(keys.length===4?' four':'');
+  grid.innerHTML=keys.map(k=>{
+    const p=PROGRAMS[k];
+    return `<button class="day-select-btn ${k===currentDay?'selected':''}" onclick="selectDay('${k}',this)">
+      <div class="dsb-letter ${p.color||''}">${k==='D'?'E':k}</div><div class="dsb-name">${p.label}</div><div class="dsb-days">${p.short}</div>
+    </button>`;
+  }).join('');
 }
 
 function selectDay(d,btn){
-  currentDay=d;currentSets={};timerSeconds=0;timerRunning=false;
+  currentDay=d;currentSets={};timerSeconds=0;timerRunning=false;timerStarted=false;
   if(timerInterval)clearInterval(timerInterval);
   document.querySelectorAll('.day-select-btn').forEach(b=>b.classList.remove('selected'));
   if(btn)btn.classList.add('selected');
@@ -372,40 +627,54 @@ function renderToday(){
   const content=document.getElementById('workout-content');
   prog.exercises.forEach(ex=>{
     const rec=getRecommendedWeight(ex);
-    if(!currentSets[ex.id]) currentSets[ex.id]=Array.from({length:ex.sets},()=>({weight:rec.weight.toString(),reps:'',done:false}));
+    if(!currentSets[ex.id]) currentSets[ex.id]=Array.from({length:ex.sets},()=>({weight:ex.bw?'0':rec.weight.toString(),reps:'',done:false}));
   });
-  let html=`
-    <div class="day-header">
-      <div class="day-letter ${currentDay==='B'?'blue':currentDay==='C'?'coral':''}">${currentDay}</div>
-      <div><div class="day-title-lg">${prog.name}</div><div class="day-sub">${prog.day} · ${prog.exercises.length} exercises + bike</div></div>
-    </div>
+  const p=prog;
+  const nEx=prog.exercises.length;
+  const sub=nEx?`${prog.day} · ${nEx} exercises + bike`:`${prog.day} · ${prog.cardio.duration} min, nice and easy`;
+  const warm=prog.warmup===false?'':`
     <div class="section-label">Warmup</div>
     <div class="cardio-card" style="margin-bottom:10px;">
       <div class="cardio-icon">🚴</div>
-      <div class="cardio-info"><div class="cardio-name">Bike warmup</div><div class="cardio-sub">5 min easy — not a workout, just warm</div></div>
-    </div>
-    <div class="section-label">Working sets</div>`;
+      <div class="cardio-info"><div class="cardio-name">Bike warmup</div><div class="cardio-sub">${prog.warmup||'5 min easy — not a workout, just warm'}</div></div>
+    </div>`;
+  let html=`
+    <div class="day-header">
+      <div class="day-letter ${p.color||''}">${currentDay==='D'?'E':currentDay}</div>
+      <div><div class="day-title-lg">${prog.name}</div><div class="day-sub">${sub}</div></div>
+    </div>${warm}
+    ${nEx?'<div class="section-label">Working sets</div>':''}`;
 
   prog.exercises.forEach((ex,i)=>{
     const sets=currentSets[ex.id];
     const allDone=sets.every(s=>s.done);
     const rec=getRecommendedWeight(ex);
+    const u=unitOf(ex);
     let banner='';
-    if(rec.status==='first') banner=`<div class="prog-banner first"><span class="prog-banner-icon">👋</span><div><strong>First time — start here</strong>Use ${rec.weight} lbs. Focus entirely on form. This will feel easy. That's correct.</div></div>`;
+    if(rec.status==='first') banner=ex.repRange
+      ?`<div class="prog-banner first"><span class="prog-banner-icon">👋</span><div><strong>First time — start here</strong>${ex.bw?'Bodyweight':rec.weight+' lbs'}. Aim for ${ex.repRange[0]} ${u}${ex.perSide?' per side':''} with smooth form and steady breathing. Easy is correct.</div></div>`
+      :`<div class="prog-banner first"><span class="prog-banner-icon">👋</span><div><strong>First time — start here</strong>Use ${rec.weight} lbs. Focus entirely on form. This will feel easy. That's correct.</div></div>`;
     else if(rec.status==='progress') banner=`<div class="prog-banner suggest"><span class="prog-banner-icon">📈</span><div><strong>Time to go up</strong>${rec.msg}</div></div>`;
+    else if(rec.status==='build') banner=`<div class="prog-banner first"><span class="prog-banner-icon">🎯</span><div><strong>Build on last time</strong>${rec.msg}</div></div>`;
     else if(rec.status==='stall') banner=`<div class="prog-banner stall"><span class="prog-banner-icon">⚠️</span><div><strong>Stall detected</strong>${rec.msg}</div></div>`;
     else if(rec.status==='retry') banner=`<div class="prog-banner retry"><span class="prog-banner-icon">🔁</span><div><strong>Stay at this weight</strong>${rec.msg}</div></div>`;
 
-    const lastSess=sessions.find(s=>s.exercises.some(e=>e.id===ex.id));
-    const lastEx=lastSess?.exercises.find(e=>e.id===ex.id);
+    const lastEx=exHistory(ex.id)[0];
     let lastHtml='';
     if(lastEx){
-      const best=lastEx.sets.reduce((b,s)=>(parseFloat(s.weight)||0)>(parseFloat(b?.weight)||0)?s:b,null);
-      if(best?.weight){
-        const nxt=ex.increment>0?parseFloat(best.weight)+ex.increment:null;
-        lastHtml=`<div class="last-session">Last: <span class="ls-val">${best.weight} lbs × ${best.reps||'?'} reps</span>${nxt?`&nbsp;&nbsp;Next target: <span class="ls-target">${nxt} lbs</span>`:''}</div>`;
+      if(ex.repRange){
+        const reps=lastEx.sets.map(s=>s.reps||'–').join(' / ');
+        lastHtml=`<div class="last-session">Last: <span class="ls-val">${ex.bw?'BW':bestWeight(lastEx)+' lbs'} · ${reps} ${u}</span></div>`;
+      } else {
+        const best=lastEx.sets.reduce((b,s)=>(parseFloat(s.weight)||0)>(parseFloat(b?.weight)||0)?s:b,null);
+        if(best?.weight){
+          const nxt=ex.increment>0?parseFloat(best.weight)+ex.increment:null;
+          lastHtml=`<div class="last-session">Last: <span class="ls-val">${best.weight} lbs × ${best.reps||'?'} reps</span>${nxt?`&nbsp;&nbsp;Next target: <span class="ls-target">${nxt} lbs</span>`:''}</div>`;
+        }
       }
     }
+    const meta=`${ex.sets}×${rangeText(ex)}${u==='sec'?' sec':''}${ex.perSide?' /side':''} · ${ex.bw?'bodyweight':rec.weight+' lbs'+(ex.repRange?'':' suggested')}`;
+    const repLbl=(u==='sec'?'Seconds':'Reps done')+(ex.perSide?' (each side)':'');
 
     html+=`
       <div class="ex-card ${i===0?'open':''}" id="card-${ex.id}">
@@ -413,7 +682,7 @@ function renderToday(){
           <div class="ex-check ${allDone?'done':''}" id="check-${ex.id}" onclick="event.stopPropagation();toggleExDone('${ex.id}')"></div>
           <div class="ex-info">
             <div class="ex-name-row">${ex.name}</div>
-            <div class="ex-meta">${ex.sets}×${ex.reps} · ${rec.weight} lbs suggested</div>
+            <div class="ex-meta">${meta}</div>
           </div>
           <div class="ex-expand">▾</div>
         </div>
@@ -424,14 +693,17 @@ function renderToday(){
           <div style="display:flex;gap:8px;margin-bottom:6px;">
             <div style="width:22px;"></div>
             <div style="flex:1;text-align:center;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;">Weight (lbs)</div>
-            <div style="flex:1;text-align:center;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;">Reps done</div>
+            <div style="flex:1;text-align:center;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;">${repLbl}</div>
             <div style="width:32px;"></div>
           </div>`;
     sets.forEach((set,si)=>{
+      const wIn=ex.bw
+        ?`<input class="set-input bw" type="text" value="BW" disabled>`
+        :`<input class="set-input" type="number" placeholder="${rec.weight}" value="${set.weight}" min="0" step="2.5" oninput="updateSet('${ex.id}',${si},'weight',this.value)">`;
       html+=`<div class="set-row" id="setrow-${ex.id}-${si}">
         <div class="set-num">${si+1}</div>
-        <input class="set-input" type="number" placeholder="${rec.weight}" value="${set.weight}" min="0" step="2.5" oninput="updateSet('${ex.id}',${si},'weight',this.value)">
-        <input class="set-input" type="number" placeholder="${ex.reps}" value="${set.reps}" min="0" step="1" oninput="updateSet('${ex.id}',${si},'reps',this.value)">
+        ${wIn}
+        <input class="set-input" type="number" placeholder="${ex.repRange?ex.repRange[0]:ex.reps}" value="${set.reps}" min="0" step="1" oninput="updateSet('${ex.id}',${si},'reps',this.value)">
         <button class="set-done-btn ${set.done?'done':''}" onclick="toggleSetDone('${ex.id}',${si})">✓</button>
       </div>`;
     });
@@ -439,15 +711,15 @@ function renderToday(){
   });
 
   html+=`
-    <div class="section-label">Cardio finisher</div>
+    <div class="section-label">${nEx?'Cardio finisher':'Today'}</div>
     <div class="cardio-card">
       <div class="cardio-icon">🚴</div>
       <div class="cardio-info">
-        <div class="cardio-name">Bike · ${prog.cardio.duration} min</div>
+        <div class="cardio-name">${prog.cardio.name||'Bike'} · ${prog.cardio.duration} min</div>
         <div class="cardio-sub">${prog.cardio.note}</div>
         <button class="timer-btn" id="timer-btn" onclick="toggleTimer(${prog.cardio.duration})">${timerRunning?'Stop':'Start timer'}</button>
       </div>
-      <div class="cardio-timer" id="timer-display">${formatTime(prog.cardio.duration*60)}</div>
+      <div class="cardio-timer" id="timer-display">${formatTime(timerStarted?Math.max(timerSeconds,0):prog.cardio.duration*60)}</div>
     </div>
     <button class="finish-btn" onclick="finishSession()">LOG SESSION ›</button>`;
   content.innerHTML=html;
@@ -482,7 +754,8 @@ function toggleTimer(mins){
     const btn=document.getElementById('timer-btn');
     if(btn){btn.textContent='Resume';btn.classList.remove('stop');}
   } else {
-    if(timerSeconds===0)timerSeconds=mins*60;timerRunning=true;
+    if(!timerStarted){timerSeconds=mins*60;timerStarted=true;}
+    timerRunning=true;
     const btn=document.getElementById('timer-btn');
     if(btn){btn.textContent='Stop';btn.classList.add('stop');}
     timerInterval=setInterval(()=>{
@@ -497,15 +770,20 @@ function formatTime(s){return `${Math.floor(s/60)}:${(s%60).toString().padStart(
 
 function finishSession(){
   const prog=PROGRAMS[currentDay];
-  const session={id:Date.now(),day:currentDay,dayName:prog.name,
+  if(timerInterval)clearInterval(timerInterval);
+  const cardioMin=timerStarted?Math.round((prog.cardio.duration*60-Math.max(timerSeconds,0))/60):null;
+  const session={id:Date.now(),day:currentDay,dayName:prog.name,who:profileId||'jesse',
     date:new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),
-    ts:Date.now(),
-    exercises:prog.exercises.map(ex=>({id:ex.id,name:ex.name,sets:(currentSets[ex.id]||[]).map(s=>({...s}))}))
+    ts:Date.now(),cardioMin,
+    exercises:prog.exercises.map(ex=>({id:ex.id,name:ex.name,unit:unitOf(ex),bw:!!ex.bw,sets:(currentSets[ex.id]||[]).map(s=>({...s}))}))
   };
   sessions.unshift(session);
   localStorage.setItem('ironlog_sessions',JSON.stringify(sessions));
   const prs=checkPRs(session);
-  document.getElementById('cel-sub').textContent=prs.length?`New PR: ${prs[0].name} at ${prs[0].weight} lbs!`:`${prog.exercises.length} exercises logged. Keep showing up.`;
+  const left=Math.max(me().goal-thisWeek(sessions).length,0);
+  const weekLine=left?` ${left} more this week to hit ${me().goal}.`:` That's ${me().goal} this week. 🎯`;
+  document.getElementById('cel-sub').textContent=(prs.length?`New PR: ${prs[0].name} at ${prs[0].weight} lbs!`:
+    prog.exercises.length?`${prog.exercises.length} exercises logged. Keep showing up.`:`Easy day logged. It counts.`)+weekLine;
   const nextTargets=prog.exercises.filter(ex=>ex.increment>0).map(ex=>{
     const rec=getRecommendedWeight(ex);
     return rec.status==='progress'?`${ex.name.split(' ').pop()}: ${rec.weight} lbs`:null;
@@ -514,7 +792,8 @@ function finishSession(){
   if(nextTargets.length){nextEl.style.display='block';nextEl.innerHTML=`Next session targets:<br>${nextTargets.map(t=>`<strong>${t}</strong>`).join(' &nbsp;·&nbsp; ')}`;}
   else nextEl.style.display='none';
   document.getElementById('celebration').classList.add('show');
-  currentSets={};updateStats();
+  currentSets={};timerSeconds=0;timerRunning=false;timerStarted=false;updateStats();
+  if(typeof window.ironlogAfterSave==='function')window.ironlogAfterSave(); // hook for Gist backup
 }
 
 function closeCelebration(){
@@ -525,68 +804,260 @@ function closeCelebration(){
 function checkPRs(session){
   const prs=[];
   session.exercises.forEach(ex=>{
-    const best=Math.max(...ex.sets.map(s=>parseFloat(s.weight)||0));if(!best)return;
+    if(ex.bw)return;
+    const best=bestWeight(ex);if(!best)return;
     const prev=sessions.slice(1).flatMap(s=>s.exercises.filter(e=>e.id===ex.id)).flatMap(e=>e.sets.map(s=>parseFloat(s.weight)||0));
-    if(best>(prev.length?Math.max(...prev):0))prs.push({name:ex.name,weight:best});
+    if(prev.length && best>Math.max(...prev))prs.push({name:ex.name,weight:best});
   });
   return prs;
+}
+
+function liftLine(ex){
+  const reps=ex.sets.reduce((a,set)=>a+(parseInt(set.reps)||0),0);
+  if(ex.bw)return reps?`<div class="history-lift">${ex.name}: <span>${ex.sets.map(s=>s.reps||'–').join('/')} ${ex.unit==='sec'?'sec':'reps'}</span></div>`:'';
+  const best=bestWeight(ex);
+  return best?`<div class="history-lift">${ex.name}: <span>${best} lbs · ${ex.unit==='sec'?ex.sets.map(s=>s.reps||'–').join('/')+' sec':reps+' reps'}</span></div>`:'';
 }
 
 function renderHistory(){
   const list=document.getElementById('history-list');
   if(!sessions.length){list.innerHTML='<div class="history-empty">No sessions yet.<br>Complete your first workout to see history.</div>';return;}
   list.innerHTML=sessions.map(s=>{
-    const lifts=s.exercises.map(ex=>{
-      const best=Math.max(...ex.sets.map(set=>parseFloat(set.weight)||0));
-      const reps=ex.sets.reduce((a,set)=>a+(parseInt(set.reps)||0),0);
-      return best?`<div class="history-lift">${ex.name}: <span>${best} lbs · ${reps} reps</span></div>`:'';
-    }).join('');
+    const lifts=s.exercises.map(liftLine).join('')+(s.cardioMin?`<div class="history-lift">Bike: <span>${s.cardioMin} min</span></div>`:'');
     return `<div class="history-item">
       <div class="history-top">
         <div><div class="history-date">${s.date}</div><div class="history-day">${s.dayName}</div></div>
-        <span class="history-tag tag-${s.day.toLowerCase()}">Day ${s.day}</span>
+        <span class="history-tag tag-${s.day.toLowerCase()}">${s.day==='D'?'Easy':'Day '+s.day}</span>
       </div><div class="history-lifts">${lifts}</div></div>`;
   }).join('');
 }
 
+function renderProgressOptions(){
+  const sel=document.getElementById('prog-ex-select');
+  const seen=new Set(),opts=[];
+  Object.values(PROGRAMS).forEach(p=>p.exercises.forEach(ex=>{if(!seen.has(ex.name)){seen.add(ex.name);opts.push(ex.name);}}));
+  sel.innerHTML=opts.map(n=>`<option>${n}</option>`).join('');
+}
+function exDefByName(name){for(const p of Object.values(PROGRAMS))for(const ex of p.exercises)if(ex.name===name)return ex;return null;}
+
 function renderProgress(){
   const sel=document.getElementById('prog-ex-select');
-  const exName=sel?sel.value:'Barbell Squat';
+  const exName=sel&&sel.value?sel.value:'';
+  const def=exDefByName(exName)||{};
+  const useReps=!!def.bw;
+  const unit=useReps?(def.unit==='sec'?'sec':'reps'):'lbs';
   const relevant=sessions.filter(s=>s.exercises.some(e=>e.name===exName)).slice(0,8).reverse();
   const chartEl=document.getElementById('prog-chart'),prEl=document.getElementById('pr-display');
-  if(!relevant.length){chartEl.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:140px;color:var(--muted);font-size:13px;">No data yet for this lift</div>';prEl.innerHTML='';return;}
+  if(!relevant.length){chartEl.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:140px;color:var(--muted);font-size:13px;">No data yet for this exercise</div>';prEl.innerHTML='';return;}
   const data=relevant.map(s=>{
     const ex=s.exercises.find(e=>e.name===exName);
-    const best=ex?Math.max(...ex.sets.map(s=>parseFloat(s.weight)||0)):0;
-    return {label:s.date.replace(/\w+ /,''),val:best};
+    return {label:s.date.replace(/^\w+, /,''),val:ex?(useReps?bestReps(ex):bestWeight(ex)):0};
   }).filter(d=>d.val>0);
-  if(!data.length){chartEl.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:140px;color:var(--muted);font-size:13px;">Log weights to see progress</div>';prEl.innerHTML='';return;}
+  if(!data.length){chartEl.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:140px;color:var(--muted);font-size:13px;">Log sets to see progress</div>';prEl.innerHTML='';return;}
   const max=Math.max(...data.map(d=>d.val));
-  chartEl.innerHTML=`<div class="chart-title">Best set weight (lbs) · ${exName}</div>
+  chartEl.innerHTML=`<div class="chart-title">Best set (${unit}) · ${exName}</div>
     <div class="chart-bars">${data.map(d=>`
       <div class="chart-bar-wrap">
-        <div class="chart-bar" style="height:${Math.round((d.val/max)*110)}px" data-val="${d.val} lbs"></div>
+        <div class="chart-bar" style="height:${Math.round((d.val/max)*110)}px" data-val="${d.val} ${unit}"></div>
         <div class="chart-label">${d.label}</div>
       </div>`).join('')}</div>`;
-  prEl.innerHTML=`<div class="pr-banner">🏆 Personal record: <strong style="margin-left:4px;">${max} lbs</strong></div>`;
+  prEl.innerHTML=`<div class="pr-banner">🏆 Personal record: <strong style="margin-left:4px;">${max} ${unit}</strong></div>`;
 }
 
 function updateStats(){
+  const goal=me().goal;
   document.getElementById('total-sessions').textContent=sessions.length;
-  const now=new Date(),ws=new Date(now);ws.setDate(now.getDate()-now.getDay());ws.setHours(0,0,0,0);
-  const tw=sessions.filter(s=>s.ts>=ws.getTime()).length;
-  document.getElementById('stat-this-week').textContent=`${Math.min(tw,3)}/3`;
-  document.getElementById('stat-streak').textContent=Math.ceil(sessions.length/3)||0;
-  if(sessions.length){
-    const last=sessions[0];
-    const bw=Math.max(...last.exercises.flatMap(ex=>ex.sets.map(s=>parseFloat(s.weight)||0)));
-    document.getElementById('stat-pr').textContent=bw||'—';
-  }
+  const tw=thisWeek(sessions).length;
+  document.getElementById('stat-this-week').textContent=`${Math.min(tw,goal)}/${goal}`;
+  document.getElementById('stat-streak').textContent=weekStreak(sessions,goal);
+  let bw=0;
+  if(sessions.length){bw=Math.max(0,...sessions[0].exercises.filter(e=>!e.bw).map(bestWeight));}
+  document.getElementById('stat-pr').textContent=bw||'—';
   const week=Math.ceil(sessions.length/3)+1;
-  document.getElementById('week-badge').textContent=`WEEK ${Math.min(week,52)} · ${sessions.length} SESSIONS TOTAL`;
+  document.getElementById('week-badge').innerHTML=`${me().name.toUpperCase()} · WEEK ${Math.min(week,52)} · ${sessions.length} SESSIONS`;
 }
 
 function toggleGuide(id){document.getElementById(id).classList.toggle('open');}
+
+// ── Team tab: see each other's week ────────────────────────────────────────
+// Each phone already backs up to its own secret GitHub Gist. The partner's phone
+// reads that Gist by its ID (read-only, no token needed) to show their week.
+const PARTNER_GIST_KEY='ironlog_partner_gist',PARTNER_CACHE_KEY='ironlog_partner_cache';
+let partnerLoading=false,partnerError='';
+
+function partnerCache(){try{return JSON.parse(localStorage.getItem(PARTNER_CACHE_KEY)||'null');}catch(e){return null;}}
+function ownGistId(){
+  for(const k of ['ironlog_gist_id','ironlog_gistId','ironlog_backup_gist','gist_id']){const v=localStorage.getItem(k);if(v)return v;}
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/gist/i.test(k)&&k!==PARTNER_GIST_KEY&&k!==PARTNER_CACHE_KEY){const v=localStorage.getItem(k);if(/^[0-9a-f]{20,40}$/i.test(v||''))return v;}}
+  return '';
+}
+function cleanGistId(v){v=(v||'').trim();const m=v.match(/([0-9a-f]{20,40})\/?$/i);return m?m[1]:v;}
+function findSessions(obj){
+  if(Array.isArray(obj)&&obj.length&&obj.every(s=>s&&typeof s.ts==='number'))return obj;
+  if(Array.isArray(obj)&&!obj.length)return obj;
+  if(obj&&typeof obj==='object'){
+    for(const k of ['sessions','ironlog_sessions']){if(k in obj){const r=findSessions(obj[k]);if(r)return r;}}
+    for(const v of Object.values(obj)){
+      if(typeof v==='string'&&v.trim().startsWith('[')){try{const r=findSessions(JSON.parse(v));if(r)return r;}catch(e){}}
+      if(v&&typeof v==='object'){const r=findSessions(v);if(r)return r;}
+    }
+  }
+  return null;
+}
+async function refreshPartner(force){
+  const id=localStorage.getItem(PARTNER_GIST_KEY);
+  if(!id||partnerLoading)return;
+  const c=partnerCache();
+  if(!force&&c&&Date.now()-c.fetchedAt<10*60*1000)return;
+  partnerLoading=true;partnerError='';
+  if(document.getElementById('view-team').classList.contains('active'))renderTeam();
+  try{
+    const r=await fetch('https://api.github.com/gists/'+id,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(!r.ok)throw new Error(r.status===404?'Code not found — double-check it.':'GitHub said '+r.status+'. Try again in a bit.');
+    const g=await r.json();let found=null;
+    for(const f of Object.values(g.files||{})){
+      let text=f.content;
+      if(f.truncated&&f.raw_url){text=await (await fetch(f.raw_url)).text();}
+      try{found=findSessions(JSON.parse(text));}catch(e){}
+      if(found)break;
+    }
+    if(!found)throw new Error('Connected, but no workouts found in that backup yet.');
+    localStorage.setItem(PARTNER_CACHE_KEY,JSON.stringify({fetchedAt:Date.now(),sessions:found.map(s=>({ts:s.ts,day:s.day,dayName:s.dayName,date:s.date,cardioMin:s.cardioMin||null}))}));
+  }catch(e){partnerError=e.message||'Could not load.';}
+  partnerLoading=false;
+  if(document.getElementById('view-team').classList.contains('active'))renderTeam();
+}
+
+// ── Backup to a private GitHub Gist (also powers the share code) ───────────
+const TOKEN_KEY='ironlog_gh_token',GIST_KEY='ironlog_gist_id',BACKUP_AT_KEY='ironlog_backup_at';
+let backupState='';
+async function backupNow(){
+  const token=localStorage.getItem(TOKEN_KEY);if(!token)return false;
+  const gid=localStorage.getItem(GIST_KEY);
+  const body={description:'IronLog backup — '+me().name,
+    files:{'ironlog-backup.json':{content:JSON.stringify({app:'ironlog',version:1,who:profileId||'jesse',exportedAt:Date.now(),sessions})}}};
+  if(!gid)body.public=false;
+  backupState='saving';
+  try{
+    const r=await fetch('https://api.github.com/gists'+(gid?'/'+gid:''),{method:gid?'PATCH':'POST',
+      headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r.status===401)throw new Error('GitHub rejected the token. Paste a new one.');
+    if(r.status===404&&gid){localStorage.removeItem(GIST_KEY);return backupNow();}
+    if(!r.ok)throw new Error('Backup failed ('+r.status+'). Will retry after your next session.');
+    const g=await r.json();
+    localStorage.setItem(GIST_KEY,g.id);localStorage.setItem(BACKUP_AT_KEY,String(Date.now()));
+    backupState='';
+  }catch(e){backupState=e.message||'Backup failed.';}
+  if(document.getElementById('view-team').classList.contains('active'))renderTeam();
+  return !backupState;
+}
+window.ironlogAfterSave=backupNow;
+async function turnOnBackup(){
+  const t=(document.getElementById('gh-token').value||'').trim();
+  if(!t)return;
+  localStorage.setItem(TOKEN_KEY,t);
+  const gid=cleanGistId(document.getElementById('gh-existing')?.value||'');
+  if(gid){localStorage.setItem(GIST_KEY,gid);await restoreBackup(true);}
+  await backupNow();renderTeam();
+}
+async function restoreBackup(silent){
+  const gid=localStorage.getItem(GIST_KEY);if(!gid)return;
+  try{
+    const r=await fetch('https://api.github.com/gists/'+gid,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+    const g=await r.json();let found=null;
+    for(const f of Object.values(g.files||{})){let text=f.content;if(f.truncated&&f.raw_url)text=await (await fetch(f.raw_url)).text();try{found=findSessions(JSON.parse(text));}catch(e){}if(found)break;}
+    if(!found)return;
+    const have=new Set(sessions.map(x=>x.id));
+    const merged=sessions.concat(found.filter(x=>!have.has(x.id))).sort((a,b)=>b.ts-a.ts);
+    if(merged.length!==sessions.length){sessions=merged;localStorage.setItem('ironlog_sessions',JSON.stringify(sessions));init();}
+    if(!silent)alert('Restored '+found.length+' sessions from backup.');
+  }catch(e){if(!silent)alert('Could not restore: '+e.message);}
+}
+function turnOffBackup(){if(!confirm('Turn off backup on this phone? Your log stays here, and your share code stops updating.'))return;localStorage.removeItem(TOKEN_KEY);renderTeam();}
+
+function connectPartner(){
+  const v=cleanGistId(document.getElementById('partner-gist').value);
+  if(!v)return;
+  localStorage.setItem(PARTNER_GIST_KEY,v);localStorage.removeItem(PARTNER_CACHE_KEY);
+  refreshPartner(true);
+}
+function disconnectPartner(){localStorage.removeItem(PARTNER_GIST_KEY);localStorage.removeItem(PARTNER_CACHE_KEY);renderTeam();}
+function copyOwnCode(){const v=ownGistId();if(v&&navigator.clipboard)navigator.clipboard.writeText(v);const b=document.getElementById('copy-btn');if(b)b.textContent='Copied ✓';}
+function ago(ts){const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';return Math.round(h/24)+' days ago';}
+
+function personCard(name,list,goal,isMe){
+  const wk=thisWeek(list),n=wk.length,ws=weekStart(Date.now());
+  const today=new Date().getDay();
+  const dots=['S','M','T','W','T','F','S'].map((l,i)=>{
+    const d=new Date(ws);d.setDate(d.getDate()+i);const d0=d.getTime();const d1=new Date(d0);d1.setDate(d1.getDate()+1);
+    const hit=wk.some(s=>s.ts>=d0&&s.ts<d1.getTime());
+    return `<div class="wd"><div class="wd-dot ${hit?'hit':''} ${i===today?'today':''}">${hit?'✓':''}</div><div class="wd-lbl">${l}</div></div>`;
+  }).join('');
+  const last=list.slice().sort((a,b)=>b.ts-a.ts)[0];
+  const lastTxt=last?`<span>${last.dayName}</span> · ${last.date||new Date(last.ts).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}${last.cardioMin?` · ${last.cardioMin} min bike`:''}`:'<span>nothing logged yet</span>';
+  return `<div class="team-card">
+    <div class="team-top"><div class="team-name">${name.toUpperCase()}${isMe?' <span style="font-size:14px;color:var(--muted);">(you)</span>':''}</div>
+      <div class="team-count ${n>=goal?'met':''}">${Math.min(n,goal)}/${goal}</div></div>
+    <div class="week-dots">${dots}</div>
+    <div class="team-meta">Week streak: <span>${weekStreak(list,goal)}</span><br>Last: ${lastTxt}</div>
+  </div>`;
+}
+
+function renderTeam(){
+  const el=document.getElementById('team-content');
+  const goal=me().goal,pName=partnerProfile().name;
+  const pid=localStorage.getItem(PARTNER_GIST_KEY);
+  const cache=partnerCache();
+  const own=ownGistId();
+  let html='';
+  if(pid&&cache){
+    const ts=togetherStreak(sessions,cache.sessions,goal);
+    html+=`<div class="together"><div class="together-val">${ts}</div><div class="together-txt"><strong style="color:var(--text);">Together streak</strong><br>Weeks in a row you both hit ${goal}. ${ts?'Keep it alive.':'Start one this week.'}</div></div>`;
+  }
+  html+=`<div class="section-label">This week</div>`;
+  html+=personCard(me().name,sessions,goal,true);
+  if(!pid){
+    html+=`<div class="team-card">
+      <div class="team-name">${pName.toUpperCase()}</div>
+      <div class="team-note">Paste ${pName}'s share code from their IronLog Team tab. Once it's in, you'll see their week here every time you open the app.</div>
+      <input id="partner-gist" class="team-input" placeholder="${pName}'s share code" autocomplete="off">
+      <button class="team-btn" onclick="connectPartner()">Connect</button>
+    </div>`;
+  } else if(cache){
+    html+=personCard(pName,cache.sessions,goal,false);
+    const nudge=encodeURIComponent(`IronLog check-in: I'm at ${Math.min(thisWeek(sessions).length,goal)}/${goal} this week. Where are you at? 💪`);
+    html+=`<div class="team-note" style="margin:-2px 0 12px;">Updated ${ago(cache.fetchedAt)} · <a href="#" style="color:var(--accent2);" onclick="refreshPartner(true);return false;">${partnerLoading?'refreshing…':'refresh'}</a>${partnerError?` · <span style="color:var(--red);">${partnerError}</span>`:''}</div>
+      <a class="team-btn" style="display:inline-block;text-decoration:none;" href="sms:?&body=${nudge}">Nudge ${pName}</a>`;
+  } else {
+    html+=`<div class="team-card"><div class="team-name">${pName.toUpperCase()}</div>
+      <div class="team-note">${partnerLoading?'Loading…':(partnerError||'Not loaded yet.')}</div>
+      <div style="display:flex;gap:8px;margin-top:8px;"><button class="team-btn" onclick="refreshPartner(true)">Try again</button><button class="team-btn ghost" onclick="disconnectPartner()">Change code</button></div></div>`;
+  }
+  const token=localStorage.getItem(TOKEN_KEY);
+  const lastB=localStorage.getItem(BACKUP_AT_KEY);
+  html+=`<div class="section-label">Backup &amp; your share code</div>
+    <div class="team-card">${token&&own
+      ?`<div class="team-note">Backup is on. Every logged session saves to a private GitHub Gist${lastB?` (last saved ${ago(+lastB)})`:''}.${backupState&&backupState!=='saving'?` <span style="color:var(--red);">${backupState}</span>`:''}</div>
+        <div class="team-note" style="margin-top:10px;">Give this share code to ${pName} so they can see your week. It only lets them read your workout log.</div>
+        <input class="team-input" value="${own}" readonly onclick="this.select()">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="team-btn" id="copy-btn" onclick="copyOwnCode()">Copy code</button>
+        <button class="team-btn ghost" onclick="backupNow()">Back up now</button>
+        <button class="team-btn ghost" onclick="restoreBackup(false)">Restore</button>
+        <button class="team-btn ghost" onclick="turnOffBackup()">Turn off</button></div>`
+      :`<div class="team-note">Turn on backup to protect your log and get a share code for ${pName}. You need a GitHub token that can only touch Gists:</div>
+        <ol class="team-note" style="padding-left:18px;margin:6px 0;">
+          <li>On a computer, go to github.com → Settings → Developer settings → Personal access tokens → <strong>Tokens (classic)</strong> → Generate new token</li>
+          <li>Tick <strong>only</strong> the <em>gist</em> box, set no expiration, generate</li>
+          <li>Paste it below. Both phones can use the same token.</li>
+        </ol>
+        <input id="gh-token" class="team-input" type="password" placeholder="GitHub token (gist only)" autocomplete="off">
+        <input id="gh-existing" class="team-input" placeholder="Already backed up on another phone? Paste that share code (optional)" autocomplete="off">
+        <button class="team-btn" onclick="turnOnBackup()">Turn on backup</button>
+        ${backupState&&backupState!=='saving'?`<div class="team-note" style="color:var(--red);">${backupState}</div>`:''}`}
+    </div>`;
+  html+=`<div class="team-note" style="margin-top:16px;">This phone belongs to ${me().name}. <a href="#" style="color:var(--muted);" onclick="switchProfile();return false;">Switch</a>${pid?` · <a href="#" style="color:var(--muted);" onclick="disconnectPartner();return false;">Disconnect ${pName}</a>`:''}</div>`;
+  el.innerHTML=html;
+}
 
 init();
 </script>
