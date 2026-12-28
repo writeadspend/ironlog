@@ -178,6 +178,22 @@
   .team-btn{background:var(--accent2);border:none;color:#fff;font-size:13px;font-weight:600;padding:8px 16px;border-radius:6px;cursor:pointer;}
   .team-btn.ghost{background:none;border:1px solid var(--border);color:var(--muted);}
   .team-note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px;}
+  /* ── Bike rides ── */
+  .tag-r{background:rgba(78,203,113,.15);color:var(--green);}
+  .ride-live{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 16px;text-align:center;}
+  .ride-live.push{border-color:var(--orange);background:rgba(232,119,78,.12);}
+  .ride-phase{font-family:var(--font-display);font-size:34px;letter-spacing:.04em;line-height:1.1;}
+  .ride-res{font-family:var(--font-display);font-size:64px;color:var(--accent);line-height:1.1;}
+  .ride-res small{display:block;font-family:var(--font-body);font-size:13px;color:var(--muted);}
+  .ride-clock{font-family:var(--font-mono);font-size:30px;margin-top:8px;}
+  .ride-next{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.5;}
+  .ride-bar{display:flex;gap:2px;height:14px;margin:14px 0;}
+  .ride-bar div{background:var(--accent2);border-radius:2px;opacity:.35;min-width:2px;}
+  .ride-bar div.push{background:var(--orange);}.ride-bar div.on{opacity:1;}
+  .lvl-row{display:flex;align-items:center;gap:14px;margin-top:10px;}
+  .lvl-btn{width:48px;height:48px;background:var(--faint);border:none;border-radius:8px;color:var(--text);font-size:24px;cursor:pointer;}
+  .lvl-val{font-family:var(--font-display);font-size:36px;color:var(--accent);min-width:44px;text-align:center;}
+  .effort-btn{display:block;width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:16px;font-weight:500;padding:16px;border-radius:10px;margin-top:10px;cursor:pointer;}
   .safety-box{background:rgba(232,85,78,.08);border-left:3px solid var(--red);border-radius:0 6px 6px 0;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#e8c4c2;line-height:1.6;}
 </style>
 </head>
@@ -221,7 +237,7 @@
 </div>
 
 <div id="view-progress" class="view">
-  <div class="section-label">Track a lift</div>
+  <div class="section-label">Track a lift or your rides</div>
   <div class="prog-ex-select">
     <select id="prog-ex-select" onchange="renderProgress()"></select>
   </div>
@@ -303,6 +319,20 @@
 </div>
 
 <div id="guide-jesse">
+  <div class="section-label">Your bike plan</div>
+  <div class="guide-card" id="gc-ride">
+    <div class="guide-card-head" onclick="toggleGuide('gc-ride')"><h3>How the rides work</h3><span class="arr">▾</span></div>
+    <div class="guide-card-body">
+      <div class="rule-box"><strong>Three rides a week for 12 weeks</strong>, from 15 minutes up to 30. Any three days work. The plan moves when you finish a ride, not when the calendar does, so a heavy week of shifts never puts you behind.</div>
+      <ul class="stall-steps">
+        <li><span class="step-num">1</span>Run the bike in manual mode and press start here</li>
+        <li><span class="step-num">2</span>The app says each resistance change out loud. You set it on the bike.</li>
+        <li><span class="step-num">3</span>Rate the ride. Too hard repeats it one level easier. Three easy ones in a row raises you a level.</li>
+        <li><span class="step-num">4</span>Short, harder pushes start in week 5, on the second ride of each week</li>
+      </ul>
+      <div class="safety-box" style="margin-top:12px;"><strong>Stop the ride</strong> and get help for chest pain or pressure, feeling faint, or breathlessness that doesn't ease when you slow down. If you have a heart condition or already get symptoms with effort, check with your doctor before starting.</div>
+    </div>
+  </div>
   <div class="section-label">Your progression system</div>
 
   <div class="guide-card open" id="gc-start">
@@ -482,6 +512,16 @@ const PROGRAMS_HANNAH = {
 Object.assign(PROGRAMS_JESSE.A,{label:'Push', short:'Mon', color:''});
 Object.assign(PROGRAMS_JESSE.B,{label:'Pull', short:'Wed', color:'blue'});
 Object.assign(PROGRAMS_JESSE.C,{label:'Mixed',short:'Fri', color:'coral'});
+PROGRAMS_JESSE.R={name:'Bike Ride',day:'Any day',label:'Ride',short:'Any day',color:'green',ride:true,exercises:[]};
+
+// ── Jesse's bike plan: 12 weeks × 3 rides ──────────────────────────────────
+// min = length of every ride that week; push = [count, seconds, recovery seconds] on ride 2.
+const RIDE_PLAN=[
+  {min:15},{min:17},{min:19},{min:21},
+  {min:23,push:[4,30,90]},{min:25,push:[5,30,90]},{min:25,push:[6,30,90]},
+  {min:27,push:[4,60,120]},{min:27,push:[5,60,120]},
+  {min:30,push:[6,60,120]},{min:30,push:[6,60,120]},{min:30,push:[7,60,120]}
+];
 
 const PROFILES = {
   jesse: {name:'Jesse', programs:PROGRAMS_JESSE, partner:'hannah', goal:3},
@@ -559,6 +599,175 @@ function getRecommendedWeight(ex) {
   return {weight:lastWeight,status:'retry',msg:`You didn't hit all reps last session. Try ${lastWeight} lbs again today.`};
 }
 
+// ── Bike rides ─────────────────────────────────────────────────────────────
+const RIDE_LEVEL_KEY='ironlog_ride_level';
+let ride=null; // {segs,total,info,level,elapsed,startedAt,running,seg,rating}
+let rideTick=null,rideLock=null,rideAudio=null;
+
+function rideSessions(){return sessions.filter(s=>s.day==='R'&&s.ride);}
+// Where you are in the plan. Moves on completed rides, not dates. Holds at week 12 once finished.
+function ridePosition(){
+  const n=rideSessions().filter(s=>s.ride.counted).length,max=RIDE_PLAN.length*3;
+  if(n>=max)return {week:RIDE_PLAN.length,ride:n%3+1,finished:true};
+  return {week:Math.floor(n/3)+1,ride:n%3+1,finished:false};
+}
+function rideLevel(){
+  const v=parseInt(localStorage.getItem(RIDE_LEVEL_KEY));if(v)return v;
+  const last=rideSessions()[0];return (last&&last.ride.nextLevel)||5;
+}
+function changeRideLevel(d){localStorage.setItem(RIDE_LEVEL_KEY,Math.max(1,rideLevel()+d));renderToday();}
+function rideSegments(week,num,level){
+  const w=RIDE_PLAN[week-1],easy=Math.max(1,level-2),total=w.min*60,segs=[];
+  if(w.push&&num===2){
+    const [n,on,off]=w.push;
+    segs.push({name:'Warm up',sec:240,level:easy});
+    for(let i=0;i<n;i++){segs.push({name:'Push',sec:on,level:level+3,push:true});segs.push({name:'Recover',sec:off,level:easy});}
+    const steady=total-segs.reduce((a,s)=>a+s.sec,0)-180;
+    if(steady>0)segs.push({name:'Steady',sec:steady,level});
+    segs.push({name:'Cool down',sec:180,level:easy});
+  } else {
+    segs.push({name:'Warm up',sec:180,level:easy},{name:'Steady',sec:total-300,level},{name:'Cool down',sec:120,level:easy});
+  }
+  return segs;
+}
+function rideBar(segs,on){return `<div class="ride-bar">${segs.map((s,i)=>`<div class="${s.push?'push':''} ${i===on?'on':''}" style="flex:${s.sec}"></div>`).join('')}</div>`;}
+function rideElapsed(){return Math.min(ride.total,ride.elapsed+(ride.running?(Date.now()-ride.startedAt)/1000:0));}
+function rideSegAt(t){let a=0;for(let i=0;i<ride.segs.length;i++){a+=ride.segs[i].sec;if(t<a)return {i,left:a-t};}return {i:ride.segs.length-1,left:0};}
+
+function rideCue(text){
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
+  try{
+    if(rideAudio){const o=rideAudio.createOscillator(),g=rideAudio.createGain(),t=rideAudio.currentTime;
+      o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);
+      o.connect(g);g.connect(rideAudio.destination);o.start(t);o.stop(t+.4);}
+  }catch(e){}
+  try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text));}catch(e){}
+}
+async function rideKeepAwake(on){
+  try{
+    if(on&&navigator.wakeLock){const l=await navigator.wakeLock.request('screen');if(ride&&ride.running)rideLock=l;else l.release();}
+    else if(rideLock){rideLock.release();rideLock=null;}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(ride&&ride.running&&document.visibilityState==='visible'){rideKeepAwake(true);tickRide();}});
+
+function startRide(){
+  const info=ridePosition(),level=rideLevel(),segs=rideSegments(info.week,info.ride,level);
+  ride={segs,total:segs.reduce((a,s)=>a+s.sec,0),info,level,elapsed:0,startedAt:0,running:false,seg:-1,rating:false};
+  try{rideAudio=rideAudio||new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+  resumeRide();
+}
+function resumeRide(){
+  ride.running=true;ride.startedAt=Date.now();
+  try{if(rideAudio)rideAudio.resume();}catch(e){}
+  rideKeepAwake(true);clearInterval(rideTick);rideTick=setInterval(tickRide,500);
+  renderToday();tickRide();
+}
+function pauseRide(){
+  ride.elapsed=rideElapsed();ride.running=false;clearInterval(rideTick);rideKeepAwake(false);
+}
+function tickRide(){
+  if(!ride||!ride.running)return;
+  const t=rideElapsed();
+  if(t>=ride.total){pauseRide();ride.rating=true;rideCue('Ride done. Nice work.');if(currentDay==='R')renderToday();return;}
+  const {i,left}=rideSegAt(t);
+  if(i!==ride.seg){ride.seg=i;const s=ride.segs[i];rideCue(`${s.name}. Resistance ${s.level}.`);if(currentDay==='R')renderToday();}
+  const c=document.getElementById('ride-clock');if(c)c.textContent=formatTime(Math.ceil(left));
+  const tot=document.getElementById('ride-total');if(tot)tot.textContent=formatTime(Math.ceil(ride.total-t));
+}
+function endRideEarly(){pauseRide();ride.rating=true;renderToday();}
+function discardRide(){if(!confirm('Throw this ride away without logging it?'))return;pauseRide();ride=null;renderToday();}
+
+function renderRide(){
+  const el=document.getElementById('workout-content');
+  if(ride&&ride.rating){
+    el.innerHTML=`<div class="day-header"><div class="day-letter green">R</div><div><div class="day-title-lg">Ride finished</div><div class="day-sub">${Math.round(ride.elapsed/60)} min ridden. Copy the numbers off the bike, then rate it.</div></div></div>
+      <div style="display:flex;gap:10px;">
+        <label style="flex:1;min-width:0;font-size:13px;color:var(--muted);">Distance (miles)<input class="set-input" style="width:100%;font-size:20px;padding:12px;margin-top:6px;" type="number" inputmode="decimal" min="0" step="0.01" value="${ride.miles||''}" oninput="ride.miles=this.value"></label>
+        <label style="flex:1;min-width:0;font-size:13px;color:var(--muted);">Calories<input class="set-input" style="width:100%;font-size:20px;padding:12px;margin-top:6px;" type="number" inputmode="numeric" min="0" step="1" value="${ride.calories||''}" oninput="ride.calories=this.value"></label>
+      </div>
+      <div class="section-label">How did it feel? Tap to save</div>
+      <button class="effort-btn" onclick="finishRide('easy')">Easy, I had more in me</button>
+      <button class="effort-btn" onclick="finishRide('right')">About right</button>
+      <button class="effort-btn" onclick="finishRide('hard')">Too hard</button>
+      <button class="add-set-btn" style="margin-top:20px;" onclick="discardRide()">Don't log this ride</button>`;
+    return;
+  }
+  if(ride){
+    const t=rideElapsed(),{i,left}=rideSegAt(t),s=ride.segs[i],n=ride.segs[i+1];
+    el.innerHTML=`<div class="ride-live ${s.push?'push':''}">
+        <div class="ride-phase">${s.name}</div>
+        <div class="ride-res"><small>Set resistance to</small>${s.level}</div>
+        <div class="ride-clock" id="ride-clock">${formatTime(Math.ceil(left))}</div>
+        <div class="ride-next">${n?`Next: ${n.name}, resistance ${n.level}`:'Last stretch'}<br><span id="ride-total">${formatTime(Math.ceil(ride.total-t))}</span> left in the ride</div>
+        ${rideBar(ride.segs,i)}
+      </div>
+      <button class="finish-btn" onclick="${ride.running?'pauseRide();renderToday()':'resumeRide()'}">${ride.running?'PAUSE':'RESUME'}</button>
+      <button class="add-set-btn" style="margin-top:12px;padding:12px;" onclick="endRideEarly()">End ride early</button>`;
+    return;
+  }
+  const pos=ridePosition(),w=RIDE_PLAN[pos.week-1],level=rideLevel(),segs=rideSegments(pos.week,pos.ride,level);
+  const isPush=segs.some(s=>s.push),last=rideSessions()[0],wk=thisWeek(rideSessions()).length;
+  let banner='';
+  if(!last)banner=`<div class="prog-banner first"><span class="prog-banner-icon">👋</span><div><strong>First ride: find your level</strong>Steady should let you talk in full sentences. If ${level} feels wrong on your bike, change it below.</div></div>`;
+  else if(pos.finished)banner=`<div class="prog-banner suggest"><span class="prog-banner-icon">🏆</span><div><strong>You finished all 12 weeks</strong>Keep riding week 12 to hold what you built.</div></div>`;
+  else if(!last.ride.counted)banner=`<div class="prog-banner retry"><span class="prog-banner-icon">🔁</span><div><strong>Same ride again</strong>${last.ride.effort==='hard'?'Last one was too hard, so this is a level easier.':'Last one was cut short. Take another run at it.'}</div></div>`;
+  el.innerHTML=`
+    <div class="day-header"><div class="day-letter green">R</div>
+      <div><div class="day-title-lg">Week ${pos.week} · Ride ${pos.ride} of 3</div><div class="day-sub">${w.min} min · ${isPush?`${w.push[0]} short pushes of ${w.push[1]} sec`:'steady and easy'} · ${wk} ridden this week</div></div></div>
+    ${banner}
+    <div class="team-card">${rideBar(segs,-1)}
+      <div class="team-meta">${isPush
+        ?`Warm up 4 min at <span>${segs[0].level}</span><br>${w.push[0]} × ${w.push[1]} sec at <span>${level+3}</span>, ${w.push[2]} sec easy between<br>${segs.some(s=>s.name==='Steady')?`Then steady at <span>${level}</span><br>`:''}Cool down 3 min at <span>${segs[0].level}</span>`
+        :segs.map(s=>`${s.name} ${s.sec/60} min at <span>${s.level}</span>`).join('<br>')}</div>
+    </div>
+    <div class="team-card"><div class="ex-name-row">Your steady resistance</div>
+      <div class="lvl-row"><button class="lvl-btn" aria-label="Lower resistance" onclick="changeRideLevel(-1)">−</button><div class="lvl-val">${level}</div><button class="lvl-btn" aria-label="Raise resistance" onclick="changeRideLevel(1)">+</button></div>
+    </div>
+    <button class="finish-btn" onclick="startRide()">START RIDE ›</button>
+    <div class="team-note">Turn your volume up. The app says each resistance change out loud, and you set it on the bike.</div>`;
+}
+
+function posNum(v){const n=parseFloat(v);return n>0?n:null;}
+function rideMiles(list){return Math.round(list.reduce((a,s)=>a+(s.miles||0),0)*100)/100;}
+// Add or fix bike numbers later, on rides and on the bike finisher of a lifting day.
+function editBike(id){
+  const s=sessions.find(x=>x.id===id);if(!s)return;
+  const m=prompt('Distance in miles',s.miles||'');if(m===null)return;
+  const c=prompt('Calories (leave blank to skip)',s.calories||'');if(c===null)return;
+  s.miles=posNum(m);s.calories=posNum(c);
+  localStorage.setItem('ironlog_sessions',JSON.stringify(sessions));
+  renderHistory();if(typeof window.ironlogAfterSave==='function')window.ironlogAfterSave();
+}
+
+function finishRide(effort){
+  const min=Math.round(ride.elapsed/60);
+  const counted=effort!=='hard'&&ride.elapsed>=ride.total*.8;
+  // Start from the current setting so a change made by hand is respected.
+  let next=ride.level,note='';
+  const recent=rideSessions().slice(0,2);
+  if(effort==='hard'){next=Math.max(1,ride.level-1);note=`Next time: same ride, resistance ${next}.`;}
+  else if(!counted)note='Next time: same ride again.';
+  else{
+    const sameEasy=recent.length===2&&recent.every(s=>s.ride.effort==='easy'&&s.ride.counted&&s.ride.level===ride.level);
+    if(effort==='easy'&&sameEasy){next=ride.level+1;note=`Three easy rides in a row. Steady resistance goes up to ${next}.`;}
+  }
+  localStorage.setItem(RIDE_LEVEL_KEY,next);
+  sessions.unshift({id:Date.now(),day:'R',dayName:`Bike · Week ${ride.info.week}, Ride ${ride.info.ride}`,who:profileId||'jesse',
+    date:new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),ts:Date.now(),cardioMin:min,miles:posNum(ride.miles),calories:posNum(ride.calories),exercises:[],
+    ride:{week:ride.info.week,num:ride.info.ride,level:ride.level,effort,counted,nextLevel:next}});
+  localStorage.setItem('ironlog_sessions',JSON.stringify(sessions));
+  const miles=posNum(ride.miles);
+  ride=null;
+  if(!note){const p=ridePosition();note=p.finished?'That was the last ride of the plan!':`Next up: week ${p.week}, ride ${p.ride}, ${RIDE_PLAN[p.week-1].min} min.`;}
+  const n=thisWeek(rideSessions()).length;
+  document.getElementById('cel-sub').textContent=`${min} min${miles?` and ${miles} miles`:''} logged. ${n} ride${n===1?'':'s'} this week.`;
+  const nx=document.getElementById('cel-next');nx.style.display='block';nx.textContent=note;
+  document.getElementById('celebration').classList.add('show');
+  updateStats();
+  if(typeof window.ironlogAfterSave==='function')window.ironlogAfterSave();
+}
+
 // ── Week math (shared by header stats and Team tab) ───────────────────────
 function weekStart(ts){const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime();}
 function prevWeek(w){const d=new Date(w);d.setDate(d.getDate()-7);return d.getTime();}
@@ -624,6 +833,7 @@ function selectDay(d,btn){
 
 function renderToday(){
   const prog=PROGRAMS[currentDay];
+  if(prog.ride){renderRide();return;}
   const content=document.getElementById('workout-content');
   prog.exercises.forEach(ex=>{
     const rec=getRecommendedWeight(ex);
@@ -822,12 +1032,13 @@ function liftLine(ex){
 function renderHistory(){
   const list=document.getElementById('history-list');
   if(!sessions.length){list.innerHTML='<div class="history-empty">No sessions yet.<br>Complete your first workout to see history.</div>';return;}
-  list.innerHTML=sessions.map(s=>{
-    const lifts=s.exercises.map(liftLine).join('')+(s.cardioMin?`<div class="history-lift">Bike: <span>${s.cardioMin} min</span></div>`:'');
+  const total=rideMiles(sessions);
+  list.innerHTML=(total?`<div class="pr-banner">🚴 ${rideMiles(thisWeek(sessions))} miles this week · ${total} total</div>`:'')+sessions.map(s=>{
+    const lifts=s.exercises.map(liftLine).join('')+(s.cardioMin||s.ride?`<div class="history-lift">Bike: <span>${[s.cardioMin?s.cardioMin+' min':'',s.miles?s.miles+' mi':'',s.calories?s.calories+' cal':''].filter(Boolean).join(' · ')}</span> <a href="#" style="color:var(--accent2);display:inline-block;padding:6px 8px;" onclick="editBike(${s.id});return false;">${s.miles?'Edit':'Add distance'}</a></div>`:'');
     return `<div class="history-item">
       <div class="history-top">
         <div><div class="history-date">${s.date}</div><div class="history-day">${s.dayName}</div></div>
-        <span class="history-tag tag-${s.day.toLowerCase()}">${s.day==='D'?'Easy':'Day '+s.day}</span>
+        <span class="history-tag tag-${s.day.toLowerCase()}">${s.day==='D'?'Easy':s.day==='R'?'Ride':'Day '+s.day}</span>
       </div><div class="history-lifts">${lifts}</div></div>`;
   }).join('');
 }
@@ -836,6 +1047,7 @@ function renderProgressOptions(){
   const sel=document.getElementById('prog-ex-select');
   const seen=new Set(),opts=[];
   Object.values(PROGRAMS).forEach(p=>p.exercises.forEach(ex=>{if(!seen.has(ex.name)){seen.add(ex.name);opts.push(ex.name);}}));
+  if(Object.values(PROGRAMS).some(p=>p.ride))opts.push('Bike rides','Bike distance');
   sel.innerHTML=opts.map(n=>`<option>${n}</option>`).join('');
 }
 function exDefByName(name){for(const p of Object.values(PROGRAMS))for(const ex of p.exercises)if(ex.name===name)return ex;return null;}
@@ -845,23 +1057,25 @@ function renderProgress(){
   const exName=sel&&sel.value?sel.value:'';
   const def=exDefByName(exName)||{};
   const useReps=!!def.bw;
-  const unit=useReps?(def.unit==='sec'?'sec':'reps'):'lbs';
-  const relevant=sessions.filter(s=>s.exercises.some(e=>e.name===exName)).slice(0,8).reverse();
+  const unit=exName==='Bike rides'?'min':exName==='Bike distance'?'mi':useReps?(def.unit==='sec'?'sec':'reps'):'lbs';
+  const isDist=exName==='Bike distance',isRide=isDist||exName==='Bike rides';
+  const relevant=(isDist?sessions.filter(s=>s.miles):isRide?rideSessions():sessions.filter(s=>s.exercises.some(e=>e.name===exName))).slice(0,8).reverse();
   const chartEl=document.getElementById('prog-chart'),prEl=document.getElementById('pr-display');
   if(!relevant.length){chartEl.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:140px;color:var(--muted);font-size:13px;">No data yet for this exercise</div>';prEl.innerHTML='';return;}
   const data=relevant.map(s=>{
+    if(isRide)return {label:s.date.replace(/^\w+, /,''),val:(isDist?s.miles:s.cardioMin)||0};
     const ex=s.exercises.find(e=>e.name===exName);
     return {label:s.date.replace(/^\w+, /,''),val:ex?(useReps?bestReps(ex):bestWeight(ex)):0};
   }).filter(d=>d.val>0);
   if(!data.length){chartEl.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:140px;color:var(--muted);font-size:13px;">Log sets to see progress</div>';prEl.innerHTML='';return;}
   const max=Math.max(...data.map(d=>d.val));
-  chartEl.innerHTML=`<div class="chart-title">Best set (${unit}) · ${exName}</div>
+  chartEl.innerHTML=`<div class="chart-title">${isDist?'Miles per ride':isRide?'Minutes per ride':`Best set (${unit}) · ${exName}`}</div>
     <div class="chart-bars">${data.map(d=>`
       <div class="chart-bar-wrap">
         <div class="chart-bar" style="height:${Math.round((d.val/max)*110)}px" data-val="${d.val} ${unit}"></div>
         <div class="chart-label">${d.label}</div>
       </div>`).join('')}</div>`;
-  prEl.innerHTML=`<div class="pr-banner">🏆 Personal record: <strong style="margin-left:4px;">${max} ${unit}</strong></div>`;
+  prEl.innerHTML=`<div class="pr-banner">🏆 ${isRide?'Longest recent ride':'Personal record'}: <strong style="margin-left:4px;">${max} ${unit}</strong></div>`;
 }
 
 function updateStats(){
@@ -871,9 +1085,10 @@ function updateStats(){
   document.getElementById('stat-this-week').textContent=`${Math.min(tw,goal)}/${goal}`;
   document.getElementById('stat-streak').textContent=weekStreak(sessions,goal);
   let bw=0;
-  if(sessions.length){bw=Math.max(0,...sessions[0].exercises.filter(e=>!e.bw).map(bestWeight));}
+  const lifts=sessions.filter(s=>!s.ride);
+  if(lifts.length){bw=Math.max(0,...lifts[0].exercises.filter(e=>!e.bw).map(bestWeight));}
   document.getElementById('stat-pr').textContent=bw||'—';
-  const week=Math.ceil(sessions.length/3)+1;
+  const week=Math.ceil(lifts.length/3)+1;
   document.getElementById('week-badge').innerHTML=`${me().name.toUpperCase()} · WEEK ${Math.min(week,52)} · ${sessions.length} SESSIONS`;
 }
 

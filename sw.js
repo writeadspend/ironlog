@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ironlog-v3';
+const CACHE_NAME = 'ironlog-v4';
 
 // Everything the app needs to work offline
 const ASSETS = [
